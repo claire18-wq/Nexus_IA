@@ -1,4 +1,4 @@
-# Types de fraude courants (données fictives pour la démonstration)
+# Types de fraude courants
 
 Faux agent ou usurpation du service client : un escroc se fait passer pour un employé de l'entreprise et demande le code PIN ou un code reçu par SMS pour "débloquer" ou "vérifier" le compte. Signe d'alerte : l'entreprise ne demande jamais le code PIN. Que faire : raccrocher et appeler le service client.
 
@@ -10,10 +10,10 @@ SIM swap (échange de carte SIM) : le fraudeur obtient une nouvelle carte SIM au
 
 Hameçonnage (phishing) : faux SMS, faux liens ou faux site qui imite l'entreprise pour voler les identifiants. Signe d'alerte : un lien inhabituel ou un message qui crée une urgence. Que faire : ne pas cliquer et supprimer le message.
 
-Usurpation d'identité : un fraudeur ouvre un compte avec la pièce d'identité d'une autre personne. Que faire : le service conformité vérifie l'identité lors de l'ouverture du compte.
+Usurpation d'identité : un fraudeur ouvre un compte avec la pièce d'identité d'une autre personne. Que faire : prévenir le service client de l'opérateur concerné.
 
-Fractionnement de transactions : le fraudeur découpe un gros montant en plusieurs petits transferts pour éviter les contrôles. Il est détecté par la règle 6 (cumul journalier).
+Fractionnement de transactions : le fraudeur découpe un gros montant en plusieurs petits transferts pour éviter les contrôles.
 
-Fraude interne ou complicité d'un agent : un agent de point de vente aide un fraudeur ou abuse de la confiance d'un client. Que faire : signaler le point de vente au service conformité.
+Fraude interne ou complicité d'un agent : un agent de point de vente aide un fraudeur ou abuse de la confiance d'un client. Que faire : signaler le point de vente au service client de l'opérateur.
 
 Demande urgente d'un faux proche : un escroc se fait passer pour un parent ou un ami et demande de l'argent en urgence. Que faire : appeler la personne sur son numéro habituel avant d'envoyer quoi que ce soit.

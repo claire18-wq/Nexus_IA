@@ -10,14 +10,13 @@ Quel est le montant minimum d'un transfert ? Il dépend de l'opérateur : consul
 
 ## Erreurs et remboursements
 
-J'ai envoyé de l'argent au mauvais numéro, que faire ? Contactez le service client dans les 24 heures ou cliquer sur le bouton annuler. 
-Le remboursement d'une erreur de transfert prend quelques minutes si le destinataire n'a pas encore retiré l'argent.
+J'ai envoyé de l'argent au mauvais numéro, que faire ? Contactez tout de suite le service client de l'opérateur, avec le numéro de la transaction, et utilisez l'annulation si l'application la propose. Le remboursement n'est pas garanti.
 
-Combien de temps prend un remboursement ? Un remboursement est traité en quelques minutes.
+Combien de temps prend un remboursement ? Le délai dépend de l'opérateur et de la situation : demandez au service client.
 
 ## Compte et sécurité
 
-J'ai oublié mon code PIN, que faire ? Rendez-vous dans un point de vente avec votre pièce d'identité pour le réinitialiser. Ne le communiquez jamais par téléphone.
+J'ai oublié mon code PIN, que faire ? Contactez le service client officiel de votre opérateur. Ne communiquez jamais votre code PIN.
 
 Mon téléphone est perdu ou volé, que faire ? Appelez immédiatement le service client pour bloquer votre compte, puis faites remplacer votre carte SIM.
 
@@ -27,6 +26,6 @@ Comment signaler une fraude ? Appelez tout de suite le service client de l'opér
 
 ## Utilisation
 
-Comment ouvrir un compte ? Présentez-vous dans un point de vente avec une pièce d'identité valide et un numéro de téléphone actif.
+Comment ouvrir un compte ? Les conditions et les pièces demandées dépendent de l'opérateur : consultez son application ou son service client.
 
 Puis-je envoyer de l'argent à l'étranger ? Oui, vers certains pays. Avec Wave, les frais sont de 1,5 % vers la Côte d'Ivoire, le Mali et le Burkina Faso, à confirmer dans l'application. Avec Orange Money, ils sont de 1,5 % vers la Côte d'Ivoire, le Mali, le Burkina Faso et la Guinée-Bissau. Pour les autres pays, consultez l'application de l'opérateur.

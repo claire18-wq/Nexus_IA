@@ -1,4 +1,4 @@
-# Conseils de sécurité pour les clients (données fictives pour la démonstration)
+# Conseils de sécurité pour les clients
 
 Protéger son code PIN : ne jamais le communiquer, à personne, même à une personne qui prétend travailler pour l'entreprise. Le code PIN est personnel et secret.
 
@@ -18,6 +18,6 @@ Protéger son téléphone : verrouiller le téléphone avec un code, ne pas le p
 
 En cas de perte ou de vol du téléphone : appeler tout de suite le service client pour bloquer le compte.
 
-Vérifier régulièrement son compte : consulter l'historique des transactions et signaler toute opération non reconnue dans les 24 heures.
+Vérifier régulièrement son compte : consulter l'historique des transactions et signaler tout de suite toute opération non reconnue.
 
 Utiliser uniquement les agents agréés : effectuer les dépôts et les retraits dans les points de vente officiels.
