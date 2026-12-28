@@ -213,7 +213,9 @@ class Serveur(unittest.TestCase):
             with patch.object(serveur, "client", FauxGroq(reponse)):
                 return self.http.post("/sms?format=texte", json={"text": sms})
         self.assertEqual((texte("bonjour", "VERDICT: NORMAL\nOk.").status_code, texte("bonjour", "").text), (200, ""))
-        self.assertIn("VERDICT : INDISPONIBLE\nSMS non vérifié", texte("on mange", PANNE).text)
+        self.assertEqual((texte("on mange", PANNE).status_code, texte("on mange", PANNE).text), (200, ""))
+        self.assertIn("VERDICT : SUSPECT\nVérifiez", texte("salut", "VERDICT: SUSPECT\nDoute.").text)
+        self.assertIn("VERDICT : FRAUDE", texte("Donnez votre PIN", PANNE).text)  # règle locale pendant une panne
         self.assertEqual(texte("a" * 5001, "").status_code, 413)
         self.assertEqual(texte(123, "").status_code, 422)
         with patch.dict(os.environ, {"API_KEY": "secret-de-test"}):
@@ -226,7 +228,7 @@ class Serveur(unittest.TestCase):
         for sms, reponse in [
             ("Vous avez gagné 500 000 FCFA. Envoyez 5 000 FCFA de frais pour recevoir votre gain.", "VERDICT: FRAUDE" + longue),
             ("Papa, envoie 20000 tout de suite, je suis à l'hôpital avec les enfants", "VERDICT: SUSPECT" + longue),
-            ("Bonjour, on se retrouve à midi devant la grande mosquée de Dakar", PANNE),
+            ("Vous avez gagné un téléphone, payez 2 000 FCFA pour la livraison", PANNE),
         ]:
             with self.subTest(sms):
                 verdict._cache.clear()

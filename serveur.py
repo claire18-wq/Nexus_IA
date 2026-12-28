@@ -99,12 +99,11 @@ def extrait(sms, longueur=45):
 
 def alerte_courte(sms, resultat):
     """Texte pour une notification : l'essentiel d'abord, car le téléphone coupe après environ 170 caractères."""
-    if resultat.verdict == "NORMAL":
-        return ""
+    if resultat.verdict not in ("FRAUDE", "SUSPECT"):
+        return ""  # le téléphone ne réagit qu'à une tentative d'arnaque
     wolof = alerte_wolof(sms, resultat.verdict)
     conseil = {"FRAUDE": "N'envoyez pas d'argent, ne donnez aucun code.",
-               "SUSPECT": "Vérifiez avant d'envoyer de l'argent ou un code."}.get(
-                   resultat.verdict, "SMS non vérifié : n'envoyez rien, ne donnez aucun code.")
+               "SUSPECT": "Vérifiez avant d'envoyer de l'argent ou un code."}[resultat.verdict]
     lignes = [f"VERDICT : {resultat.verdict}", conseil, resultat.contact, f"SMS : « {extrait(sms)} »"]
     if wolof:
         lignes = [wolof, lignes[0], *lignes[2:]]  # la phrase wolof donne déjà le conseil
