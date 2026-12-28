@@ -1,8 +1,8 @@
 import os
-from pathlib import Path
 import streamlit as st
 from dotenv import load_dotenv
 from groq import Groq
+from documents import charger_documents
 from masquage import masquer
 
 load_dotenv()
@@ -28,11 +28,7 @@ N'invente aucune adresse ni aucun numéro.
 """
 
 # Lecture des documents
-document = ""
-for fichier in Path("document").iterdir():
-    if fichier.suffix in [".txt", ".md"]:
-        document += fichier.read_text(encoding="utf-8") + "\n\n"
-consignes += "\nAppuie-toi sur ces documents de référence :\n" + document
+consignes += "\nAppuie-toi sur ces documents de référence :\n" + charger_documents()
 
 # Interface
 st.title("Agent anti-fraude mobile money")
