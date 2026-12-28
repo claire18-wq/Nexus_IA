@@ -111,7 +111,7 @@ class Analyse(unittest.TestCase):
                 self.assertEqual((resultat.verdict, resultat.source), ("SUSPECT", "secours"))
                 self.assertEqual([a["model"] for a in client.appels], [m for m, _ in verdict.MODELES])
         client = FauxGroq(PANNE)
-        self.assertEqual(verdict.analyser(client, "Donnez votre PIN")[::2], ("FRAUDE", "regles"))
+        self.assertEqual(verdict.analyser(client, "Donnez votre PIN")[:3:2], ("FRAUDE", "regles"))
         self.assertEqual(len(client.appels), 2)
         self.assertEqual(verdict.analyser(client, "autre texte").verdict, "INDISPONIBLE")
 
@@ -203,20 +203,39 @@ class Serveur(unittest.TestCase):
                 with patch.object(serveur, "client", client):
                     r = self.http.post("/sms?format=texte", **entree)
                 self.assertEqual((r.status_code, r.headers["content-type"]), (200, "text/plain; charset=utf-8"))
-                self.assertTrue(r.content.decode("utf-8").startswith(f"{PHRASE_WOLOF}\nVERDICT : FRAUDE\nArnaque repérée.\nService client"))
+                self.assertTrue(r.content.decode("utf-8").startswith(f"{PHRASE_WOLOF}\nVERDICT : FRAUDE\nService client : "))
                 self.assertEqual(client.appels[0]["messages"][1]["content"], sms)
 
         def texte(sms, reponse):
             with patch.object(serveur, "client", FauxGroq(reponse)):
                 return self.http.post("/sms?format=texte", json={"text": sms})
         self.assertEqual((texte("bonjour", "VERDICT: NORMAL\nOk.").status_code, texte("bonjour", "").text), (200, ""))
-        self.assertIn("pas pu être vérifié", texte("on mange", PANNE).text)
+        self.assertIn("VERDICT : INDISPONIBLE\nSMS non vérifié", texte("on mange", PANNE).text)
         self.assertEqual(texte("a" * 5001, "").status_code, 413)
         self.assertEqual(texte(123, "").status_code, 422)
         with patch.dict(os.environ, {"API_KEY": "secret-de-test"}):
             self.assertEqual(texte("a", "").status_code, 401)
         with patch.object(serveur, "DEMANDES_PAR_MINUTE", 0):
             self.assertEqual(texte("a", "").status_code, 429)
+
+    def test_essentiel_visible(self):
+        longue = "\n" + "Longue explication. " * 40
+        for sms, reponse in [
+            ("Vous avez gagné 500 000 FCFA. Envoyez 5 000 FCFA de frais pour recevoir votre gain.", "VERDICT: FRAUDE" + longue),
+            ("Papa, envoie 20000 tout de suite, je suis à l'hôpital avec les enfants", "VERDICT: SUSPECT" + longue),
+            ("Bonjour, on se retrouve à midi devant la grande mosquée de Dakar", PANNE),
+        ]:
+            with self.subTest(sms):
+                verdict._cache.clear()
+                with patch.object(serveur, "client", FauxGroq(reponse)):
+                    visible = self.http.post("/sms?format=texte", json={"text": sms}).text[:180]
+                for attendu in ("VERDICT : ", "code", "1444", "200600", sms[:25], "… »"):
+                    self.assertIn(attendu, visible)
+        verdict._cache.clear()
+        with patch.object(serveur, "client", FauxGroq("VERDICT: FRAUDE" + longue)):
+            visible = self.http.post("/sms?format=texte", json={"text": "Yónnee ma sa code secret léegi"}).text[:170]
+        for attendu in (PHRASE_WOLOF, "VERDICT : FRAUDE", "1444", "200600"):
+            self.assertIn(attendu, visible)
 
     def test_sante_et_voix(self):
         with patch.dict(os.environ, {"API_KEY": "secret-de-test"}), patch.object(serveur, "ALERTE", RACINE / "README.md"):

@@ -53,13 +53,40 @@ async def lire_sms(request: Request):
     try:
         texte = corps.decode("utf-8")
         if request.headers.get("content-type", "").lower().startswith("text/plain"):
-            return texte
-        texte = json.loads(texte).get("text") or ""
+            sms = texte
+        else:
+            sms = json.loads(texte).get("text") or ""
     except (ValueError, AttributeError):
         raise HTTPException(422, 'Envoyez {"text": "..."} en JSON, ou le SMS en text/plain.') from None
-    if not isinstance(texte, str):
+    if not isinstance(sms, str):
         raise HTTPException(422, "Le champ text doit être du texte.")
-    return texte
+    if len(sms) > LONGUEUR_MAX:
+        raise HTTPException(413, "Message trop long.")
+    return sms
+
+
+def extrait(sms, longueur=45):
+    sms = " ".join(sms.split())
+    if len(sms) <= longueur:
+        return sms
+    debut = sms[:longueur]
+    return (debut.rsplit(" ", 1)[0] if " " in debut else debut[:-1]).rstrip(" ,;:.") + "…"
+
+
+def alerte_courte(sms, resultat):
+    """Texte pour une notification : l'essentiel d'abord, car le téléphone coupe après environ 170 caractères."""
+    if resultat.verdict == "NORMAL":
+        return ""
+    wolof = alerte_wolof(sms, resultat.verdict)
+    conseil = {"FRAUDE": "N'envoyez pas d'argent, ne donnez aucun code.",
+               "SUSPECT": "Vérifiez avant d'envoyer de l'argent ou un code."}.get(
+                   resultat.verdict, "SMS non vérifié : n'envoyez rien, ne donnez aucun code.")
+    lignes = [f"VERDICT : {resultat.verdict}", conseil, resultat.contact, f"SMS : « {extrait(sms)} »"]
+    if wolof:
+        lignes = [wolof, lignes[0], *lignes[2:]]  # la phrase wolof donne déjà le conseil
+    if resultat.explication:
+        lignes.append("Pourquoi : " + " ".join(resultat.explication.split()))
+    return "\n".join(lignes)
 
 
 @app.get("/sante")
@@ -69,14 +96,8 @@ def sante():
 
 @app.post("/sms", dependencies=[Depends(verifier_cle), Depends(limiter)])
 def recevoir(sms: str = Depends(lire_sms), format: Literal["json", "texte"] = "json"):
-    reponse = analyser_sms(sms)
-    # En texte, le téléphone n'a qu'à afficher la réponse ; elle est vide si tout est normal
-    return PlainTextResponse(reponse["alerte"]) if format == "texte" else reponse
-
-
-def analyser_sms(sms):
-    if len(sms) > LONGUEUR_MAX:
-        raise HTTPException(413, "Message trop long.")
+    if format == "texte":
+        return PlainTextResponse(alerte_courte(sms, analyser(client, sms)) if sms.strip() else "")
     if not sms.strip():
         return {"voix": "non", "alerte": "", "verdict": INDISPONIBLE, "source": "aucune"}
 

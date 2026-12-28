@@ -30,7 +30,8 @@ Ensuite, 2 ou 3 phrases simples en français pour la personne qui a reçu ce tex
 
 {types_de_fraude()}"""
 
-Resultat = namedtuple("Resultat", "verdict message source")
+# message : texte complet ; explication et contact : ses éléments, pour les affichages courts
+Resultat = namedtuple("Resultat", "verdict message source explication contact")
 
 _cache = OrderedDict()
 _verrou = Lock()
@@ -82,23 +83,25 @@ def analyser(client, texte, source="un SMS"):
             return _cache[cle]
 
     local, indices = reperer(texte)
-    par_regles = "Attention : " + ", ".join(indices) + ". N'envoyez pas d'argent et ne donnez aucun code. " + service_client(texte)
+    contact = service_client(texte)
+    raisons = ", ".join(indices) + "."
+    par_regles = f"Attention : {raisons} N'envoyez pas d'argent et ne donnez aucun code. {contact}"
     court = texte if len(texte) <= TAILLE_MAX else texte[:TAILLE_MAX // 2] + "\n[...]\n" + texte[-TAILLE_MAX // 2:]
     reponse = interroger_ia(client, court, source)
 
     if reponse is None:
         if local:
-            return Resultat(local, par_regles, "regles")
+            return Resultat(local, par_regles, "regles", raisons, contact)
         return Resultat(INDISPONIBLE, "Ce texte n'a pas pu être vérifié. Par prudence, n'envoyez pas d'argent et ne donnez aucun code. "
-                        + service_client(texte), "aucune")
+                        + contact, "aucune", "", contact)
 
     verdict, message, origine = reponse
     if verdict == "NORMAL" and local:
-        resultat = Resultat("SUSPECT", par_regles, "regles")
+        resultat = Resultat("SUSPECT", par_regles, "regles", raisons, contact)
     elif verdict == "NORMAL":
-        resultat = Resultat(verdict, message, origine)
+        resultat = Resultat(verdict, message, origine, message, contact)
     else:
-        resultat = Resultat(verdict, f"{message}\n{service_client(texte)}", origine)
+        resultat = Resultat(verdict, f"{message}\n{contact}", origine, message, contact)
     with _verrou:
         _cache[cle] = resultat
         if len(_cache) > 200:

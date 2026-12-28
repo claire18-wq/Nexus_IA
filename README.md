@@ -24,7 +24,7 @@ Créer un fichier `.env`, jamais envoyé sur GitHub :
 
 `POST /sms` avec `{"text": "..."}`, ou le SMS brut en `text/plain`, renvoie `voix` (oui ou non), `alerte`, `verdict` et `source`.
 `GET /voix` renvoie `alerte.mp4`, à placer à la main dans le dossier.
-Avec `POST /sms?format=texte`, la réponse est seulement le texte de l'alerte, vide si le SMS est NORMAL.
+Avec `POST /sms?format=texte`, la réponse est une alerte courte pour une notification (verdict, conseil, contact, début du SMS, explication), vide si le SMS est NORMAL.
 `GET /sante` indique seulement que le serveur marche.
 
 ## Relier un téléphone
