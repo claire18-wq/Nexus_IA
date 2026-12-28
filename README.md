@@ -6,7 +6,9 @@ Réponses possibles : FRAUDE, SUSPECT, NORMAL ou INDISPONIBLE (texte non vérifi
 ## Installation (Windows, PowerShell)
 
     python -m venv .venv
-    .venv\Scripts\python -m pip install -r requirements.txt
+    .venv\Scripts\python -m pip install -r requirements-pc.txt
+
+`requirements.txt` contient seulement les paquets du serveur en ligne.
 
 Créer un fichier `.env`, jamais envoyé sur GitHub :
 
@@ -35,6 +37,18 @@ Avec `POST /sms?format=texte`, la réponse est une alerte courte pour une notifi
 - Si Windows le demande, autoriser Python sur les réseaux privés seulement.
 - La liaison n'est pas chiffrée (HTTP) : ne jamais l'utiliser sur un Wi-Fi public.
 - Tous les SMS envoyés au serveur partent chez Groq, numéros et codes masqués, y compris les messages privés.
+
+## Mettre le serveur en ligne (Vercel)
+
+1. Importer ce dépôt dans Vercel. `pyproject.toml` indique le serveur à lancer (`serveur:app`).
+2. Avant de déployer, ajouter deux variables d'environnement : `GROQ_API_KEY`, et `API_KEY`, une clé d'au moins 24 caractères. Après un changement de variable, redéployer.
+3. Ouvrir `https://<projet>.vercel.app/sante` : `configuration_complete` doit valoir `oui`.
+4. Adresse à saisir dans le téléphone : `https://<projet>.vercel.app/sms?format=texte`, avec la clé dans l'en-tête `X-API-Key`.
+
+- Sans clé valable dans sa configuration, le serveur en ligne refuse tous les SMS (erreur 503).
+- La liaison est chiffrée (HTTPS). Les SMS passent par Vercel, puis partent chez Groq, numéros et codes masqués.
+- La mémoire des réponses et la limite de 30 demandes par minute sont propres à chaque instance : en ligne, elles ne sont pas partagées et repartent à zéro.
+- `GET /voix` répond 404 en ligne, car `alerte.mp4` n'est pas publié.
 
 ## Fonctionnement
 

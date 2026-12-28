@@ -9,14 +9,27 @@ from typing import Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import FileResponse, PlainTextResponse
+from groq import GroqError
 
 from signaux import alerte_wolof
 from verdict import INDISPONIBLE, analyser, creer_client
 
-client = creer_client()
-app = FastAPI()
+DOSSIER = Path(__file__).parent
+# .env n'est jamais publié : sans lui, le serveur se croit en ligne et exige une clé, même si VERCEL manque
+EN_LIGNE = bool(os.getenv("VERCEL")) or not (DOSSIER / ".env").exists()
+CLE_MIN = 24
 
-ALERTE = Path(__file__).parent / "alerte.mp4"
+try:
+    client = creer_client()
+except GroqError:
+    if not EN_LIGNE:
+        raise
+    client = None  # /sante signale alors une configuration incomplète
+
+# En ligne, les pages de documentation sont fermées
+app = FastAPI(**({"docs_url": None, "redoc_url": None, "openapi_url": None} if EN_LIGNE else {}))
+
+ALERTE = DOSSIER / "alerte.mp4"
 LONGUEUR_MAX = 5000
 DEMANDES_PAR_MINUTE = 30
 
@@ -24,8 +37,19 @@ demandes = deque()
 verrou = Lock()
 
 
+def cle_attendue():
+    return (os.getenv("API_KEY") or "").strip()
+
+
+def configuration_complete():
+    return client is not None and len(cle_attendue()) >= CLE_MIN
+
+
 def verifier_cle(x_api_key: str | None = Header(default=None)):
-    attendue = os.getenv("API_KEY")
+    if EN_LIGNE and not configuration_complete():
+        raise HTTPException(503, "Serveur non configuré : vérifiez GROQ_API_KEY et API_KEY "
+                                 f"({CLE_MIN} caractères au moins), puis redéployez.")
+    attendue = cle_attendue()
     if attendue and not hmac.compare_digest((x_api_key or "").encode(), attendue.encode()):
         raise HTTPException(401, "Clé d'accès absente ou incorrecte (en-tête X-API-Key).")
 
@@ -91,6 +115,8 @@ def alerte_courte(sms, resultat):
 
 @app.get("/sante")
 def sante():
+    if EN_LIGNE:
+        return {"etat": "ok", "configuration_complete": "oui" if configuration_complete() else "non"}
     return {"etat": "ok"}
 
 

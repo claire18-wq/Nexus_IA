@@ -6,7 +6,7 @@ from collections import OrderedDict, namedtuple
 from threading import Lock
 
 from dotenv import load_dotenv
-from groq import Groq
+from groq import Groq, Timeout
 
 from documents import contacts, types_de_fraude
 from masquage import masquer
@@ -16,6 +16,7 @@ from signaux import reperer
 MODELES = (("openai/gpt-oss-20b", "ia"), ("openai/gpt-oss-120b", "secours"))
 INDISPONIBLE = "INDISPONIBLE"
 TAILLE_MAX = 12000
+DELAI = Timeout(9, connect=3)  # deux modèles au plus : environ 25 s en tout, le téléphone attend
 ETIQUETTE = re.compile(r"^\W*VERDICT\W+(FRAUDE|SUSPECT|NORMAL)\b[^\w\n]*", re.IGNORECASE | re.MULTILINE)
 
 CONSIGNES = f"""Tu détectes les fraudes au mobile money au Sénégal.
@@ -40,7 +41,7 @@ _verrou = Lock()
 def creer_client():
     load_dotenv()
     # Aucune relance cachée : en cas d'échec, on passe tout de suite au secours
-    return Groq(api_key=os.getenv("GROQ_API_KEY"), timeout=20, max_retries=0)
+    return Groq(api_key=(os.getenv("GROQ_API_KEY") or "").strip() or None, timeout=20, max_retries=0)
 
 
 def service_client(texte):
@@ -57,6 +58,7 @@ def demander(client, modele, texte, source):
         messages=[{"role": "system", "content": CONSIGNES.format(source=source)},
                   {"role": "user", "content": masquer(texte)}],
         max_completion_tokens=1200,
+        timeout=DELAI,
     )
     contenu = (reponse.choices[0].message.content or "").replace("*", "")
     etiquettes = list(ETIQUETTE.finditer(contenu))

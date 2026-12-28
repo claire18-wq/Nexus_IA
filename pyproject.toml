@@ -1,0 +1,14 @@
+# Lu par Vercel. Garder les mêmes dépendances que requirements.txt.
+[project]
+name = "agent-anti-fraude"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi==0.168.5",
+    "groq==1.7.0",
+    "python-dotenv==1.2.4",
+]
+
+# app.py est la page Streamlit : sans cette ligne, Vercel la prendrait pour le serveur
+[tool.vercel]
+entrypoint = "serveur:app"

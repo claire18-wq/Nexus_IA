@@ -142,6 +142,9 @@ class Serveur(unittest.TestCase):
     def setUp(self):
         verdict._cache.clear()
         serveur.demandes.clear()
+        local = patch.object(serveur, "EN_LIGNE", False)
+        local.start()
+        self.addCleanup(local.stop)
         self.http = TestClient(serveur.app)
 
     def sms(self, texte, reponse, **options):
@@ -242,6 +245,23 @@ class Serveur(unittest.TestCase):
             self.assertEqual(self.http.get("/sante").json(), {"etat": "ok"})
             self.assertEqual(self.http.get("/voix").status_code, 401)
             self.assertEqual(self.http.get("/voix", headers={"X-API-Key": "secret-de-test"}).status_code, 200)
+
+    def test_en_ligne(self):
+        cle = "cle-de-test-assez-longue-pour-internet"
+        entete = {"X-API-Key": cle}
+        with patch.object(serveur, "EN_LIGNE", True):
+            for mauvaise in ("", "   ", "courte"):
+                with self.subTest(mauvaise), patch.dict(os.environ, {"API_KEY": mauvaise}):
+                    self.assertEqual(self.sms("a", "", headers={"X-API-Key": mauvaise}).status_code, 503)
+                    self.assertEqual(self.http.get("/voix").status_code, 503)
+                    self.assertEqual(self.http.get("/sante").json()["configuration_complete"], "non")
+            with patch.dict(os.environ, {"API_KEY": cle + "\n"}):
+                self.assertEqual(self.http.get("/sante").json(), {"etat": "ok", "configuration_complete": "oui"})
+                self.assertEqual(self.sms("a", "").status_code, 401)
+                r = self.sms("a", "VERDICT: FRAUDE\nArnaque.", headers=entete)
+                self.assertEqual((r.status_code, r.json()["verdict"]), (200, "FRAUDE"))
+                with patch.object(serveur, "client", None):
+                    self.assertEqual(self.http.post("/sms", json={"text": "a"}, headers=entete).status_code, 503)
 
     def test_son_absent(self):
         with patch.object(serveur, "ALERTE", RACINE / "absent.mp4"):
