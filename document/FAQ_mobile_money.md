@@ -2,11 +2,11 @@
 
 ## Frais et limites
 
-Combien coûte un transfert d'argent ? Les frais de transfert sont de 1 % du montant, avec un minimum de 100 FCFA.
+Combien coûte un transfert d'argent ? Au Sénégal, Wave prend 1 % du montant. Avec Orange Money, un transfert entre comptes coûte 0 FCFA et un transfert avec code coûte 1 % du montant. Le montant affiché dans l'application avant validation fait foi.
 
-Quel est le montant maximum par transfert ? Le montant maximum est de 1 000 000 FCFA par transaction et de 2 000 000 FCFA par jour.
+Quel est le montant maximum par transfert ? Il dépend de l'opérateur et du compte : consultez l'application de votre opérateur.
 
-Quel est le montant minimum d'un transfert ? Le montant minimum est de 100 FCFA.
+Quel est le montant minimum d'un transfert ? Il dépend de l'opérateur : consultez l'application de votre opérateur.
 
 ## Erreurs et remboursements
 
@@ -23,10 +23,10 @@ Mon téléphone est perdu ou volé, que faire ? Appelez immédiatement le servic
 
 Comment reconnaître une arnaque ? L'entreprise ne demande jamais votre code PIN. Méfiez-vous des messages promettant un gain ou demandant un transfert urgent.
 
-Comment signaler une fraude ? Appelez le service client dans les 24 heures. Le compte concerné est bloqué et le dossier est transmis au service conformité.
+Comment signaler une fraude ? Appelez tout de suite le service client de l'opérateur concerné, avec le numéro de la transaction.
 
 ## Utilisation
 
 Comment ouvrir un compte ? Présentez-vous dans un point de vente avec une pièce d'identité valide et un numéro de téléphone actif.
 
-Puis-je envoyer de l'argent à l'étranger ? Les transferts internationaux sont possibles vers certains pays, avec des frais de 5% du montant.
+Puis-je envoyer de l'argent à l'étranger ? Oui, vers certains pays. Avec Wave, les frais sont de 1,5 % vers la Côte d'Ivoire, le Mali et le Burkina Faso, à confirmer dans l'application. Avec Orange Money, ils sont de 1,5 % vers la Côte d'Ivoire, le Mali, le Burkina Faso et la Guinée-Bissau. Pour les autres pays, consultez l'application de l'opérateur.

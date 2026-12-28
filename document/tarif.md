@@ -1,23 +1,27 @@
-# Tarifs et frais (données fictives pour la démonstration)
+# Tarifs et frais par opérateur
 
-Transfert national : les frais sont de 1 % du montant, avec un minimum de 100 FCFA.
+Tarifs relevés le 28 décembre 2026. Ils changent souvent : le montant affiché dans l'application avant validation fait foi.
 
-Transfert international : les frais sont de 3 % du montant.
+## Wave Sénégal
 
-Retrait d'argent en point de vente : les frais sont de 0,5 % du montant, avec un minimum de 100 FCFA.
+Transfert national : 1 % du montant.
+Dépôt et retrait : gratuits.
+Paiement de factures : sans frais.
+Source : https://www.wave.com/fr/
 
-Dépôt d'argent : le dépôt est gratuit.
+Transfert vers la Côte d'Ivoire, le Mali et le Burkina Faso : 1,5 % du montant, à confirmer dans l'application.
+Source : https://x.com/WaveSenegal/status/1778724827538641400
 
-Paiement de facture (eau, électricité, internet) : les frais sont de 200 FCFA par facture.
+## Orange Money Sénégal
 
-Achat de crédit téléphonique : l'achat est gratuit.
+Transfert entre comptes Orange Money : 0 FCFA.
+Transfert avec code : 1 % du montant.
+Retrait : 1 % du montant jusqu'à 499 999 FCFA, puis 5 000 FCFA fixes.
+Source secondaire, à confirmer dans l'application : https://microfintimes.com/senegal/decryptage/senegal-0-fcfa-pour-un-transfert-orange-money-1-plafonne-a-5-000-fcfa-pour-un-retrait
 
-Paiement chez un commerçant : les frais sont à la charge du commerçant. Le client ne paie rien.
+Transfert vers la Côte d'Ivoire, le Mali, le Burkina Faso et la Guinée-Bissau : 1,5 % du montant.
+Source : https://assistance.orange.sn/questions/2894912-orange-money-transfert-international-1-5-frais-envoi (réponse de 2022)
 
-Limites de transaction : le maximum est de 1 000 000 FCFA par transaction et de 2 000 000 FCFA par jour. Le minimum est de 100 FCFA.
+## Autres pays
 
-Réinitialisation du code PIN : la réinitialisation est gratuite en point de vente.
-
-Remplacement de carte SIM : le remplacement coûte 1 000 FCFA.
-
-Consultation du solde : la consultation est gratuite.
+Pas de tarif vérifié : consulter l'application de l'opérateur.
