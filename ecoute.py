@@ -3,6 +3,7 @@ from pathlib import Path
 import sounddevice as sd
 from dotenv import load_dotenv
 from groq import Groq
+from verdict import analyser
 
 load_dotenv()
 client = Groq(api_key=os.getenv("GROQ_API_KEY"))
@@ -47,13 +48,10 @@ while True:
     print("Entendu :", texte)
     historique += " " + texte
     if re.search(MOTS, texte.lower()):
-        reponse = client.chat.completions.create(
-            model="openai/gpt-oss-20b",
-            messages=[{"role": "system", "content": consignes},
-                      {"role": "user", "content": re.sub(r"\d{4,}", "[NUMERO]", historique)}])
-        verdict = reponse.choices[0].message.content.replace("*", "")
-        print(verdict)
-        if "FRAUDE" in verdict.split("\n")[0].upper():
+        verdict, message = analyser(client, consignes, historique)
+        print("VERDICT :", verdict)
+        print(message)
+        if verdict == "FRAUDE":
             winsound.Beep(1000, 1500)
             print("ALERTE : raccrochez, ne donnez aucun code !")
             break
