@@ -1,6 +1,7 @@
 """Tests sans réseau. Lancement : python -m unittest discover tests"""
 import os
 import sys
+import tempfile
 import types
 import unittest
 from pathlib import Path
@@ -13,6 +14,7 @@ os.environ["API_KEY"] = ""
 
 from fastapi.testclient import TestClient
 
+import lancer_serveur
 import serveur
 import verdict
 from documents import contacts
@@ -182,9 +184,37 @@ class Serveur(unittest.TestCase):
         codes = [self.sms(" ", "").status_code for _ in range(serveur.DEMANDES_PAR_MINUTE)]
         self.assertEqual(codes[-1], 429)
 
+    def test_texte_brut(self):
+        sms = 'Il a dit : "donnez votre PIN"\nvite'
+        with patch.object(serveur, "client", FauxGroq(PANNE)):
+            r = self.http.post("/sms", content=sms.encode(), headers={"Content-Type": "text/plain"})
+            self.assertEqual(r.json()["verdict"], "FRAUDE")
+            self.assertEqual(self.http.post("/sms", content=b"{casse").status_code, 422)
+            self.assertEqual(self.http.post("/sms", json=["a"]).status_code, 422)
+
+    def test_sante_et_voix(self):
+        with patch.dict(os.environ, {"API_KEY": "secret-de-test"}), patch.object(serveur, "ALERTE", RACINE / "README.md"):
+            self.assertEqual(self.http.get("/sante").json(), {"etat": "ok"})
+            self.assertEqual(self.http.get("/voix").status_code, 401)
+            self.assertEqual(self.http.get("/voix", headers={"X-API-Key": "secret-de-test"}).status_code, 200)
+
     def test_son_absent(self):
         with patch.object(serveur, "ALERTE", RACINE / "absent.mp4"):
             self.assertEqual(self.http.get("/voix").status_code, 404)
+
+
+class Lanceur(unittest.TestCase):
+    def test_cle(self):
+        with tempfile.TemporaryDirectory() as dossier:
+            env = Path(dossier) / ".env"
+            for avant in ("GROQ_API_KEY=abc", "GROQ_API_KEY=abc\nAPI_KEY=\n", ""):
+                env.write_text(avant, encoding="utf-8")
+                cle = lancer_serveur.assurer_cle(env)
+                self.assertGreaterEqual(len(cle), 32)
+                contenu = env.read_text(encoding="utf-8")
+                self.assertTrue(contenu.startswith(avant))
+                self.assertEqual(lancer_serveur.assurer_cle(env), cle)
+                self.assertEqual(env.read_text(encoding="utf-8"), contenu)
 
 
 class Ecoute(unittest.TestCase):

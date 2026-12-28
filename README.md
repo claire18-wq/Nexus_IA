@@ -16,14 +16,24 @@ Créer un fichier `.env`, jamais envoyé sur GitHub :
 ## Utilisation
 
 - Page web : `.venv\Scripts\python -m streamlit run app.py`
-- Serveur SMS : `.venv\Scripts\python -m uvicorn serveur:app`
+- Serveur SMS, sur ce PC seulement : `.venv\Scripts\python -m uvicorn serveur:app`
+- Serveur SMS pour un téléphone du même Wi-Fi : `.venv\Scripts\python lancer_serveur.py`
 - Écoute d'un appel au micro (téléphone en haut-parleur) : `.venv\Scripts\python ecoute.py`
 - Un SMS dans le terminal : `.venv\Scripts\python analyser.py`
 - Tests sans réseau : `.venv\Scripts\python -m unittest discover tests`
 
-`POST /sms` avec `{"text": "..."}` renvoie `voix` (oui ou non), `alerte`, `verdict` et `source`.
+`POST /sms` avec `{"text": "..."}`, ou le SMS brut en `text/plain`, renvoie `voix` (oui ou non), `alerte`, `verdict` et `source`.
 `GET /voix` renvoie `alerte.mp4`, à placer à la main dans le dossier.
-Définir `API_KEY` avant d'ouvrir le serveur à d'autres appareils.
+`GET /sante` indique seulement que le serveur marche.
+
+## Relier un téléphone
+
+`lancer_serveur.py` crée une clé `API_KEY` dans `.env` si elle manque, puis affiche l'adresse et la clé à saisir.
+
+- Le PC doit rester allumé, sur le même Wi-Fi que le téléphone.
+- Si Windows le demande, autoriser Python sur les réseaux privés seulement.
+- La liaison n'est pas chiffrée (HTTP) : ne jamais l'utiliser sur un Wi-Fi public.
+- Tous les SMS envoyés au serveur partent chez Groq, numéros et codes masqués, y compris les messages privés.
 
 ## Fonctionnement
 
