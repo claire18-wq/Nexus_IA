@@ -1,13 +1,15 @@
 import streamlit as st
 
+from signaux import alerte_wolof
 from verdict import analyser, creer_client
 
 client = creer_client()
 
 
-def afficher(resultat):
+def afficher(resultat, wolof=""):
     cadre = {"FRAUDE": st.error, "NORMAL": st.success}.get(resultat.verdict, st.warning)
-    cadre(f"**{resultat.verdict}**\n\n{resultat.message}")
+    debut = f"**{wolof}**\n\n" if wolof else ""
+    cadre(f"{debut}**{resultat.verdict}**\n\n{resultat.message}")
 
 
 st.title("Agent anti-fraude mobile money")
@@ -24,7 +26,8 @@ if not st.session_state.get("accord"):
 sms = st.text_area("Collez le SMS à analyser")
 if st.button("Analyser") and sms.strip():
     with st.spinner("Analyse en cours..."):
-        afficher(analyser(client, sms))
+        resultat = analyser(client, sms)
+    afficher(resultat, alerte_wolof(sms, resultat.verdict))
 
 st.header("Analyser un appel")
 fichier = st.file_uploader("Déposez l'enregistrement", type=["m4a", "mp4", "mp3", "wav", "ogg"])

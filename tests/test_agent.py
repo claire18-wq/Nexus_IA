@@ -17,7 +17,7 @@ import serveur
 import verdict
 from documents import contacts
 from masquage import masquer
-from signaux import reperer
+from signaux import PHRASE_WOLOF, est_wolof, reperer
 
 
 class FauxGroq:
@@ -156,6 +156,20 @@ class Serveur(unittest.TestCase):
         self.assertIn("pas pu être vérifié", r["alerte"])
         self.assertEqual(self.sms("Donnez votre PIN", PANNE).json()["voix"], "oui")
 
+    def test_alerte_wolof(self):
+        for sms in ("Yónnee ma sa code secret", "Yonnee ma sa code secret"):
+            alerte = self.sms(sms, "VERDICT: FRAUDE\nArnaque.").json()["alerte"]
+            self.assertTrue(alerte.startswith(PHRASE_WOLOF))
+            self.assertIn("VERDICT : FRAUDE", alerte)
+            self.assertIn("1444", alerte)
+        self.assertNotIn(PHRASE_WOLOF, self.sms("Donnez votre PIN", "VERDICT: FRAUDE\nArnaque.").json()["alerte"])
+        self.assertEqual(self.sms("nanga def", "VERDICT: NORMAL\nOk.").json()["alerte"], "")
+        r = self.sms("nanga def sama xarit", PANNE).json()
+        self.assertEqual((r["voix"], r["verdict"]), ("non", "INDISPONIBLE"))
+        self.assertNotIn(PHRASE_WOLOF, r["alerte"])
+        self.assertTrue(est_wolof("Dama sonn, sama xarit"))
+        self.assertFalse(est_wolof("Bonjour Mme Sama, envoyez votre dossier"))
+
     def test_entrees_refusees(self):
         self.assertEqual(self.sms(123, "").status_code, 422)
         self.assertEqual(self.sms("a" * 5001, "").status_code, 413)
@@ -204,6 +218,12 @@ class PageWeb(unittest.TestCase):
             page.button[0].click().run()
         self.assertFalse(page.exception)
         self.assertIn("FRAUDE", page.error[0].value)
+        self.assertNotIn(PHRASE_WOLOF, page.error[0].value)
+        with patch.object(verdict, "Groq", lambda **_: FauxGroq(PANNE)):
+            page.text_area[0].set_value("Yonnee ma sa code secret").run()
+            page.button[0].click().run()
+        self.assertTrue(page.error[0].value.startswith(f"**{PHRASE_WOLOF}**"))
+        self.assertIn("1444", page.error[0].value)
 
 
 if __name__ == "__main__":

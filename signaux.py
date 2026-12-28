@@ -58,3 +58,19 @@ def reperer(texte):
         return None, []
     verdict = "FRAUDE" if any(v == "FRAUDE" for v, _ in trouves) else "SUSPECT"
     return verdict, list(dict.fromkeys(indice for _, indice in trouves))
+
+
+# Validée par le responsable du projet
+PHRASE_WOLOF = "Moytul ! Message bii mën na doon naxaate. Bul yónnee xaalis, bul joxe sa code."
+
+
+def est_wolof(texte):
+    """Un mot wolof sûr, ou deux mots courts qui pourraient aussi être des noms propres."""
+    texte = simplifier(texte)
+    return bool(re.search(r"\b(?:xaalis|yonnee|jerejef|nanga def)\b", texte)
+                or len(set(re.findall(r"\b(?:dama|sama|ngir|maa ngi)\b", texte))) >= 2)
+
+
+def alerte_wolof(texte, verdict):
+    """Phrase à afficher en premier pour un SMS dangereux en wolof, sinon texte vide."""
+    return PHRASE_WOLOF if verdict in ("FRAUDE", "SUSPECT") and est_wolof(texte) else ""

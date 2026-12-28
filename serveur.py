@@ -1,6 +1,5 @@
 import hmac
 import os
-import re
 import time
 from collections import deque
 from pathlib import Path
@@ -9,6 +8,7 @@ from threading import Lock
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse
 
+from signaux import alerte_wolof
 from verdict import INDISPONIBLE, analyser, creer_client
 
 client = creer_client()
@@ -17,9 +17,6 @@ app = FastAPI()
 ALERTE = Path(__file__).parent / "alerte.mp4"
 LONGUEUR_MAX = 5000
 DEMANDES_PAR_MINUTE = 30
-WOLOF = r"\b(xaalis|yónnee|jërëjëf|nanga def|dama|sama)\b"
-# Phrase d'alerte en wolof à compléter. Tant qu'elle est vide, l'alerte reste en français.
-PHRASE_WOLOF = ""
 
 demandes = deque()
 verrou = Lock()
@@ -52,8 +49,9 @@ def recevoir(data: dict, x_api_key: str | None = Header(default=None)):
     resultat = analyser(client, sms)
     danger = resultat.verdict in ("FRAUDE", "SUSPECT")
     alerte = "" if resultat.verdict == "NORMAL" else f"VERDICT : {resultat.verdict}\n{resultat.message}"
-    if danger and PHRASE_WOLOF and re.search(WOLOF, sms.lower()):
-        alerte = PHRASE_WOLOF
+    wolof = alerte_wolof(sms, resultat.verdict)
+    if wolof:
+        alerte = f"{wolof}\n{alerte}"
     return {"voix": "oui" if danger else "non", "alerte": alerte,
             "verdict": resultat.verdict, "source": resultat.source}
 
