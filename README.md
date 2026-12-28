@@ -1,0 +1,40 @@
+# Agent anti-fraude mobile money
+
+Repère les arnaques au mobile money (Orange Money, Wave) dans un SMS ou un appel, au Sénégal.
+Réponses possibles : FRAUDE, SUSPECT, NORMAL ou INDISPONIBLE (texte non vérifié).
+
+## Installation (Windows, PowerShell)
+
+    python -m venv .venv
+    .venv\Scripts\python -m pip install -r requirements.txt
+
+Créer un fichier `.env`, jamais envoyé sur GitHub :
+
+    GROQ_API_KEY=votre_cle
+    API_KEY=cle_du_serveur   # facultatif : exigée alors dans l'en-tête X-API-Key
+
+## Utilisation
+
+- Page web : `.venv\Scripts\python -m streamlit run app.py`
+- Serveur SMS : `.venv\Scripts\python -m uvicorn serveur:app`
+- Écoute d'un appel au micro (téléphone en haut-parleur) : `.venv\Scripts\python ecoute.py`
+- Un SMS dans le terminal : `.venv\Scripts\python analyser.py`
+- Tests sans réseau : `.venv\Scripts\python -m unittest discover tests`
+
+`POST /sms` avec `{"text": "..."}` renvoie `voix` (oui ou non), `alerte`, `verdict` et `source`.
+`GET /voix` renvoie `alerte.mp4`, à placer à la main dans le dossier.
+Définir `API_KEY` avant d'ouvrir le serveur à d'autres appareils.
+
+## Fonctionnement
+
+1. `masquage.py` masque les numéros et les codes avant tout envoi de texte.
+2. `verdict.py` interroge Groq (`gpt-oss-20b`, puis `gpt-oss-120b` en secours).
+3. `signaux.py` applique des règles locales. Elles répondent seules si Groq est en panne, et un signe clair donne au moins SUSPECT.
+4. Les numéros de service client viennent de `document/contacts_services.md`, jamais de l'IA.
+
+## Limites
+
+- L'agent peut se tromper : un verdict NORMAL n'est pas une garantie.
+- Les textes masqués et l'audio des appels, non masqué, sont envoyés à Groq. Prévenir l'interlocuteur avant d'écouter un appel.
+- Les noms de personnes ne sont pas masqués.
+- Le quota gratuit de Groq limite le nombre de messages par minute et par jour.
