@@ -192,6 +192,32 @@ class Serveur(unittest.TestCase):
             self.assertEqual(self.http.post("/sms", content=b"{casse").status_code, 422)
             self.assertEqual(self.http.post("/sms", json=["a"]).status_code, 422)
 
+    def test_format_texte(self):
+        sms = 'Dafa ne : "yónnee ma sa code"\nléegi, à vérifier'
+        entrees = [{"content": sms.encode(), "headers": {"Content-Type": genre}}
+                   for genre in ("text/plain", "text/plain; charset=utf-8", "Text/Plain;charset=UTF-8")] + [{"json": {"text": sms}}]
+        for entree in entrees:
+            with self.subTest(entree):
+                verdict._cache.clear()
+                client = FauxGroq("VERDICT: FRAUDE\nArnaque repérée.")
+                with patch.object(serveur, "client", client):
+                    r = self.http.post("/sms?format=texte", **entree)
+                self.assertEqual((r.status_code, r.headers["content-type"]), (200, "text/plain; charset=utf-8"))
+                self.assertTrue(r.content.decode("utf-8").startswith(f"{PHRASE_WOLOF}\nVERDICT : FRAUDE\nArnaque repérée.\nService client"))
+                self.assertEqual(client.appels[0]["messages"][1]["content"], sms)
+
+        def texte(sms, reponse):
+            with patch.object(serveur, "client", FauxGroq(reponse)):
+                return self.http.post("/sms?format=texte", json={"text": sms})
+        self.assertEqual((texte("bonjour", "VERDICT: NORMAL\nOk.").status_code, texte("bonjour", "").text), (200, ""))
+        self.assertIn("pas pu être vérifié", texte("on mange", PANNE).text)
+        self.assertEqual(texte("a" * 5001, "").status_code, 413)
+        self.assertEqual(texte(123, "").status_code, 422)
+        with patch.dict(os.environ, {"API_KEY": "secret-de-test"}):
+            self.assertEqual(texte("a", "").status_code, 401)
+        with patch.object(serveur, "DEMANDES_PAR_MINUTE", 0):
+            self.assertEqual(texte("a", "").status_code, 429)
+
     def test_sante_et_voix(self):
         with patch.dict(os.environ, {"API_KEY": "secret-de-test"}), patch.object(serveur, "ALERTE", RACINE / "README.md"):
             self.assertEqual(self.http.get("/sante").json(), {"etat": "ok"})
@@ -204,6 +230,10 @@ class Serveur(unittest.TestCase):
 
 
 class Lanceur(unittest.TestCase):
+    def test_adresses(self):
+        self.assertEqual(lancer_serveur.adresses("192.0.2.10"),
+                         ("http://192.0.2.10:8000/sante", "http://192.0.2.10:8000/sms?format=texte"))
+
     def test_cle(self):
         with tempfile.TemporaryDirectory() as dossier:
             env = Path(dossier) / ".env"

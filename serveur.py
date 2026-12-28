@@ -5,9 +5,10 @@ import time
 from collections import deque
 from pathlib import Path
 from threading import Lock
+from typing import Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, PlainTextResponse
 
 from signaux import alerte_wolof
 from verdict import INDISPONIBLE, analyser, creer_client
@@ -51,7 +52,7 @@ async def lire_sms(request: Request):
             raise HTTPException(413, "Message trop long.")
     try:
         texte = corps.decode("utf-8")
-        if request.headers.get("content-type", "").startswith("text/plain"):
+        if request.headers.get("content-type", "").lower().startswith("text/plain"):
             return texte
         texte = json.loads(texte).get("text") or ""
     except (ValueError, AttributeError):
@@ -67,7 +68,13 @@ def sante():
 
 
 @app.post("/sms", dependencies=[Depends(verifier_cle), Depends(limiter)])
-def recevoir(sms: str = Depends(lire_sms)):
+def recevoir(sms: str = Depends(lire_sms), format: Literal["json", "texte"] = "json"):
+    reponse = analyser_sms(sms)
+    # En texte, le téléphone n'a qu'à afficher la réponse ; elle est vide si tout est normal
+    return PlainTextResponse(reponse["alerte"]) if format == "texte" else reponse
+
+
+def analyser_sms(sms):
     if len(sms) > LONGUEUR_MAX:
         raise HTTPException(413, "Message trop long.")
     if not sms.strip():

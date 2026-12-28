@@ -30,6 +30,10 @@ def adresse_locale():
             return None
 
 
+def adresses(ip):
+    return f"http://{ip}:{PORT}/sante", f"http://{ip}:{PORT}/sms?format=texte"
+
+
 def main():
     import os
 
@@ -42,10 +46,13 @@ def main():
         raise SystemExit("Aucun réseau trouvé : connectez le PC au Wi-Fi, puis relancez.")
     from serveur import app
 
-    print(f"\nAdresse à saisir dans le téléphone : http://{ip}:{PORT}/sms")
-    print(f"Clé à saisir (en-tête X-API-Key)    : {cle}")
+    print("\n1. Vérifier la liaison, dans le navigateur du téléphone :")
+    print(f"   {adresses(ip)[0]}")
+    print("2. Adresse à saisir pour envoyer les SMS :")
+    print(f"   {adresses(ip)[1]}")
+    print("3. Clé à saisir, dans l'en-tête X-API-Key :")
+    print(f"   {cle}")
     print("Ne partagez pas cette clé et ne montrez pas cette fenêtre.")
-    print(f"Pour vérifier la liaison, ouvrez http://{ip}:{PORT}/sante sur le téléphone.")
     print("Ctrl + C pour arrêter.\n")
     uvicorn.run(app, host="0.0.0.0", port=PORT)
 
