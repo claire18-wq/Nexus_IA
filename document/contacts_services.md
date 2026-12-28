@@ -3,7 +3,7 @@
 Contacts Orange et Wave vérifiés le 28 décembre 2026 sur les pages citées ci-dessous.
 
 Service client Orange Money : 1444. Horaires non précisés.
-Source : https://assistance.orange.sn/questions/2749375-contacter-service-client-orange (réponse d'octobre 2021, à confirmer dans l'application Orange Money)
+Source : https://assistance.orange.sn/questions/2749375-contacter-service-client-orange (réponse d'octobre 2021, numéro confirmé par le responsable du projet le 28 décembre 2026)
 WhatsApp Orange : +221 77 137 01 01
 Source : https://www.orange.sn/assistance/tutoriels/comment-contacter-le-service-client-orange
 

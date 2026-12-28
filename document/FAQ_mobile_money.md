@@ -28,4 +28,4 @@ Comment signaler une fraude ? Appelez tout de suite le service client de l'opér
 
 Comment ouvrir un compte ? Les conditions et les pièces demandées dépendent de l'opérateur : consultez son application ou son service client.
 
-Puis-je envoyer de l'argent à l'étranger ? Oui, vers certains pays. Avec Wave, les frais sont de 1,5 % vers la Côte d'Ivoire, le Mali et le Burkina Faso, à confirmer dans l'application. Avec Orange Money, ils sont de 1,5 % vers la Côte d'Ivoire, le Mali, le Burkina Faso et la Guinée-Bissau. Pour les autres pays, consultez l'application de l'opérateur.
+Puis-je envoyer de l'argent à l'étranger ? Oui, vers certains pays. Avec Wave, les frais sont de 1,5 % vers la Côte d'Ivoire, le Mali et le Burkina Faso. Avec Orange Money, ils sont de 1,5 % vers la Côte d'Ivoire, le Mali, le Burkina Faso et la Guinée-Bissau. Pour les autres pays, consultez l'application de l'opérateur.
