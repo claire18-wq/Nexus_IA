@@ -68,8 +68,8 @@ def demander(client, modele, texte, source):
     return etiquettes[0].group(1).upper(), masquer(contenu[etiquettes[0].end():].strip())
 
 
-def interroger_ia(client, texte, source):
-    for modele, origine in MODELES:
+def interroger_ia(client, texte, source, modeles=MODELES):
+    for modele, origine in modeles:
         try:
             return (*demander(client, modele, texte, source), origine)
         except Exception as erreur:
@@ -77,7 +77,7 @@ def interroger_ia(client, texte, source):
     return None
 
 
-def analyser(client, texte, source="un SMS"):
+def analyser(client, texte, source="un SMS", modeles=MODELES):
     # Seule une empreinte du texte est gardée, en mémoire
     cle = hashlib.sha256(f"{source}\n{texte}".encode()).digest()
     with _verrou:
@@ -89,7 +89,7 @@ def analyser(client, texte, source="un SMS"):
     raisons = ", ".join(indices) + "."
     par_regles = f"Attention : {raisons} N'envoyez pas d'argent et ne donnez aucun code. {contact}"
     court = texte if len(texte) <= TAILLE_MAX else texte[:TAILLE_MAX // 2] + "\n[...]\n" + texte[-TAILLE_MAX // 2:]
-    reponse = interroger_ia(client, court, source)
+    reponse = interroger_ia(client, court, source, modeles)
 
     if reponse is None:
         if local:

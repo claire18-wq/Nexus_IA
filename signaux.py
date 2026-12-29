@@ -67,8 +67,8 @@ PHRASE_WOLOF = "Moytul ! Message bii mën na doon naxaate. Bul yónnee xaalis, b
 def est_wolof(texte):
     """Un mot wolof sûr, ou deux mots courts qui pourraient aussi être des noms propres."""
     texte = simplifier(texte)
-    return bool(re.search(r"\b(?:xaalis|yonnee|jerejef|nanga def)\b", texte)
-                or len(set(re.findall(r"\b(?:dama|sama|ngir|maa ngi)\b", texte))) >= 2)
+    return bool(re.search(r"\b(?:xaalis|khaa?liss?|yonnee|yonn?ee? ma|jox ma|di?o(?:x|kh) ?ma|jerejef|nanga def)\b", texte)
+                or len(set(re.findall(r"\b(?:dama|sama|ngir|maa ngi|dafa|dinaa|leegi|legui)\b", texte))) >= 2)
 
 
 def alerte_wolof(texte, verdict):

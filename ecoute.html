@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Écoute anti-fraude</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 20px; min-height: 100vh; font: 18px/1.5 system-ui, sans-serif; background: #f4f6f8; color: #16202a; transition: background .2s; }
+  main { max-width: 520px; margin: auto; }
+  h1 { font-size: 24px; margin: 0 0 16px; }
+  label { display: block; margin: 16px 0; }
+  input[type=password] { width: 100%; padding: 14px; font-size: 18px; border: 1px solid #8a97a5; border-radius: 10px; }
+  input[type=checkbox] { width: 22px; height: 22px; vertical-align: -4px; margin-right: 8px; }
+  button { width: 100%; padding: 18px; font-size: 20px; font-weight: 600; border: 0; border-radius: 12px; background: #14532d; color: #fff; }
+  #etat { margin: 20px 0; padding: 18px; border-radius: 12px; background: #fff; font-size: 20px; }
+  #titre { font-weight: 700; }
+  #message { white-space: pre-line; margin-top: 8px; font-size: 18px; }
+  #entendu { color: #4a5866; font-size: 16px; }
+  body.suspect { background: #ffd166; }
+  body.fraude { background: #b00020; }
+  body.fraude h1, body.fraude #entendu { color: #fff; }
+  body.fraude #reglages { display: none; }
+  body.fraude #titre { font-size: 32px; color: #b00020; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Écoute anti-fraude</h1>
+  <div id="reglages">
+    <p>Posez ce téléphone à côté de celui qui reçoit l'appel, mis en haut-parleur.</p>
+    <label>Clé du serveur (API_KEY)<input id="cle" type="password" autocomplete="off" autocapitalize="none"></label>
+    <label><input id="accord" type="checkbox">La personne au téléphone sait que l'appel est écouté</label>
+  </div>
+  <button id="bouton">Commencer l'écoute</button>
+  <div id="etat" role="alert"><div id="titre">Prêt</div><div id="message">Le son est envoyé à ElevenLabs ou à Groq pour être compris. Il n'est pas gardé sur ce serveur.</div></div>
+  <p id="entendu"></p>
+</main>
+<script>
+const DUREE = 15000, SEUIL = 0.004;  // durée d'un passage ; niveau sous lequel il est considéré comme silencieux
+const $ = id => document.getElementById(id);
+let flux, contexte, analyseur, minuterie, verrou, enregistreur, historique = "", actif = false, seance = 0, file = Promise.resolve();
+try { $("cle").value = localStorage.getItem("cle") || ""; } catch {}
+
+function afficher(titre, message = "", classe = "") {
+  $("titre").textContent = titre; $("message").textContent = message; document.body.className = classe;
+}
+function biper(fois) {
+  for (let i = 0; i < fois; i++) {
+    const o = contexte.createOscillator(), debut = contexte.currentTime + i * 0.5;
+    o.frequency.value = 1000; o.connect(contexte.destination); o.start(debut); o.stop(debut + 0.3);
+  }
+  navigator.vibrate?.(Array(fois).fill([300, 200]).flat());
+}
+function base64(blob) {
+  return new Promise((ok, non) => {
+    const l = new FileReader();
+    l.onload = () => ok(l.result.split(",")[1] || ""); l.onerror = non; l.readAsDataURL(blob);
+  });
+}
+async function envoyer(blob, n) {
+  if (n !== seance) return;
+  let r;
+  try {
+    const format = ["webm", "mp4", "ogg"].find(f => blob.type.includes(f)) || "mp4";
+    r = await fetch("appel", { method: "POST", headers: { "Content-Type": "application/json", "X-API-Key": $("cle").value.trim() },
+      body: JSON.stringify({ audio: await base64(blob), format, historique }), signal: AbortSignal.timeout(55000) });
+  } catch { r = null; }
+  if (n !== seance) return;
+  if (r && r.status === 401) { arreter(); return afficher("Clé refusée", "Vérifiez la clé du serveur, puis recommencez."); }
+  if (!r || !r.ok) {
+    if (!document.body.className) afficher("Passage non vérifié", "Restez prudent : ne donnez aucun code. J'écoute toujours.");
+    return;
+  }
+  const d = await r.json();
+  if (n !== seance) return;
+  historique = d.historique; $("entendu").textContent = d.entendu ? "Entendu : " + d.entendu : "";
+  if (d.verdict === "FRAUDE") { arreter(); afficher("RACCROCHEZ !", "Ne donnez aucun code, n'envoyez pas d'argent.\n\n" + d.message, "fraude"); biper(6); }
+  else if (d.verdict === "SUSPECT") { afficher("Attention, appel suspect", d.message, "suspect"); biper(2); }
+  else if (document.body.className) return;  // un doute reste affiché
+  else if (!d.fiable) afficher("Passage mal compris", "Restez prudent : ne donnez aucun code. J'écoute toujours.");
+  else afficher("J'écoute…", "Rien de suspect pour l'instant. Cela ne garantit pas que l'appel est sûr.");
+}
+function enregistrer(n) {
+  const morceaux = [], e = enregistreur = new MediaRecorder(flux), t = new Float32Array(analyseur.fftSize);
+  let fort = 0;
+  const mesure = setInterval(() => { analyseur.getFloatTimeDomainData(t); fort = Math.max(fort, Math.sqrt(t.reduce((s, v) => s + v * v, 0) / t.length)); }, 100);
+  e.ondataavailable = x => x.data.size && morceaux.push(x.data);
+  e.onstop = () => {
+    clearInterval(mesure);
+    if (n === seance && fort > SEUIL && morceaux.length) { const b = new Blob(morceaux, { type: e.mimeType }); file = file.then(() => envoyer(b, n)); }
+  };
+  e.start();
+  // Le passage suivant commence avant la fin de celui-ci, pour ne perdre aucun mot
+  minuterie = setTimeout(() => { if (n === seance) { enregistrer(n); setTimeout(() => e.state !== "inactive" && e.stop(), 300); } }, DUREE);
+}
+async function commencer() {
+  if (!$("accord").checked) return afficher("Prévenez d'abord votre interlocuteur", "Puis cochez la case.");
+  // Créé avant toute attente : Safari n'autorise le son que juste après un toucher
+  contexte ??= new (window.AudioContext || window.webkitAudioContext)(); contexte.resume();
+  // SMS vide : le serveur vérifie la clé sans interroger l'IA
+  $("bouton").disabled = true;
+  const essai = await fetch("sms", { method: "POST", headers: { "Content-Type": "application/json", "X-API-Key": $("cle").value.trim() }, body: '{"text":""}' }).catch(() => null);
+  $("bouton").disabled = false;
+  if (essai?.status === 401) return afficher("Clé refusée", "Vérifiez la clé du serveur, puis recommencez.");
+  if (!essai?.ok) return afficher("Serveur indisponible", "Vérifiez votre connexion, puis réessayez dans une minute.");
+  try {
+    flux = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } });
+  } catch { return afficher("Micro refusé", "Autorisez le micro pour cette page, puis recommencez."); }
+  try { localStorage.setItem("cle", $("cle").value.trim()); } catch {}
+  analyseur = contexte.createAnalyser(); contexte.createMediaStreamSource(flux).connect(analyseur);
+  flux.getAudioTracks()[0].onended = () => { if (actif) { arreter(); afficher("Écoute coupée", "Le micro s'est arrêté. Touchez « Commencer » pour reprendre."); } };
+  actif = true; historique = ""; file = Promise.resolve(); $("entendu").textContent = "";
+  $("reglages").hidden = true; $("bouton").textContent = "Arrêter";
+  afficher("J'écoute…", "Gardez cet écran allumé. Première réponse dans 20 secondes environ.");
+  garderAllume(); enregistrer(++seance);
+}
+function arreter() {
+  actif = false; seance++; clearTimeout(minuterie);
+  if (enregistreur?.state === "recording") enregistreur.stop();
+  flux?.getTracks().forEach(p => { p.onended = null; p.stop(); });
+  verrou?.release?.().catch(() => {}); verrou = null;
+  $("reglages").hidden = false; $("bouton").textContent = "Commencer l'écoute";
+}
+async function garderAllume() { try { verrou = await navigator.wakeLock.request("screen"); } catch {} }
+document.addEventListener("visibilitychange", () => {
+  if (!actif) return;
+  if (document.hidden) { arreter(); afficher("Écoute coupée", "La page doit rester affichée. Touchez « Commencer » pour reprendre."); }
+});
+$("bouton").onclick = () => { if (actif) { arreter(); afficher("Écoute arrêtée"); } else commencer(); };
+</script>
+</body>
+</html>

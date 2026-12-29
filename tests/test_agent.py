@@ -16,6 +16,7 @@ from fastapi.testclient import TestClient
 
 import lancer_serveur
 import serveur
+import transcription
 import verdict
 from documents import contacts
 from masquage import masquer
@@ -174,6 +175,10 @@ class Serveur(unittest.TestCase):
         self.assertNotIn(PHRASE_WOLOF, r["alerte"])
         self.assertTrue(est_wolof("Dama sonn, sama xarit"))
         self.assertFalse(est_wolof("Bonjour Mme Sama, envoyez votre dossier"))
+        for sms in ("Diokhma code bi", "Yone ma 20000 ci Wave", "jot sa khaliss", "Sa compte dafa bloquer léegi"):
+            self.assertTrue(est_wolof(sms), sms)
+        for sms in ("Yvonne ma voisine arrive", "Dafa est là", "Joël, envoie ma clé", "Khalil arrive demain", "Mme Yone Sama"):
+            self.assertFalse(est_wolof(sms), sms)
 
     def test_entrees_refusees(self):
         self.assertEqual(self.sms(123, "").status_code, 422)
@@ -242,6 +247,25 @@ class Serveur(unittest.TestCase):
         for attendu in (PHRASE_WOLOF, "VERDICT : FRAUDE", "1444", "200600"):
             self.assertIn(attendu, visible)
 
+    def test_appel(self):
+        def envoyer(entendu, reponse, **corps):
+            verdict._cache.clear()
+            with patch.object(serveur, "client", FauxGroq(reponse)), \
+                    patch.object(serveur, "transcrire", **entendu) as transcrire:
+                r = self.http.post("/appel", json={"audio": "c29u", "format": "webm", **corps})
+            return r, transcrire
+        r, transcrire = envoyer({"return_value": ("jox ma sa code", True)}, "VERDICT: FRAUDE\nArnaque.", historique="Allô")
+        self.assertEqual(transcrire.call_args.args[1:], (b"son", "morceau.webm"))
+        self.assertEqual((r.json()["verdict"], r.json()["historique"]), ("FRAUDE", "Allô jox ma sa code"))
+        r, _ = envoyer({"return_value": ("on mange", True)}, PANNE)
+        self.assertEqual((r.status_code, r.json()["verdict"]), (200, ""))
+        self.assertEqual(envoyer({"side_effect": PANNE}, "")[0].status_code, 502)
+        self.assertEqual(envoyer({"return_value": ("", True)}, "", audio="?")[0].status_code, 422)
+        self.assertEqual(envoyer({"return_value": ("", True)}, "", format="exe")[0].status_code, 422)
+        with patch.dict(os.environ, {"API_KEY": "secret-de-test"}):
+            self.assertEqual(envoyer({"return_value": ("", True)}, "")[0].status_code, 401)
+            self.assertEqual(self.http.get("/ecoute").status_code, 200)
+
     def test_sante_et_voix(self):
         with patch.dict(os.environ, {"API_KEY": "secret-de-test"}), patch.object(serveur, "ALERTE", RACINE / "README.md"):
             self.assertEqual(self.http.get("/sante").json(), {"etat": "ok"})
@@ -294,16 +318,58 @@ class Ecoute(unittest.TestCase):
         with patch.dict(sys.modules, {"sounddevice": types.SimpleNamespace()}):
             import ecoute
         self.ecoute = ecoute
+        # Aucun appel réel, même si la clé est dans .env
+        sans_cle = patch.dict(os.environ, {"ELEVENLABS_API_KEY": ""})
+        sans_cle.start()
+        self.addCleanup(sans_cle.stop)
+
+    def test_elevenlabs_puis_whisper(self):
+        whisper = types.SimpleNamespace(audio=types.SimpleNamespace(transcriptions=types.SimpleNamespace(
+            create=lambda **_: types.SimpleNamespace(text="secours", segments=[]))))
+        bruit = b"\x00\x10" * 100
+        with patch.dict(os.environ, {"ELEVENLABS_API_KEY": "cle"}):
+            with patch.object(transcription, "ecouter_elevenlabs", return_value="Dioxma code bi"):
+                self.assertEqual(transcription.transcrire(whisper, bruit), ("jox ma code bi", True))
+            with patch.object(transcription, "ecouter_elevenlabs", side_effect=PANNE):
+                self.assertEqual(transcription.transcrire(whisper, bruit)[0], "secours")
 
     def test_traiter(self):
         bruit, silence = b"\x00\x10" * 100, b"\x00\x00" * 100
         client = FauxGroq("VERDICT: SUSPECT\nDoute.")
-        with patch.object(self.ecoute, "transcrire", return_value="envoie l'argent") as transcrire:
+        with patch.object(self.ecoute, "transcrire", return_value=("envoie l'argent", True)) as transcrire:
             self.assertEqual(self.ecoute.traiter(client, silence, "avant"), ("avant", None))
             transcrire.assert_not_called()
             self.assertEqual(self.ecoute.traiter(client, bruit, "avant"), ("avant envoie l'argent", "SUSPECT"))
         with patch.object(self.ecoute, "transcrire", side_effect=PANNE):
             self.assertEqual(self.ecoute.traiter(client, bruit, "avant"), ("avant", None))
+        self.assertEqual(client.appels[0]["model"], "openai/gpt-oss-120b")
+
+    def test_mal_compris(self):
+        for reponse, attendu in [("VERDICT: NORMAL\nOk.", None), ("VERDICT: FRAUDE\nArnaque.", "FRAUDE")]:
+            verdict._cache.clear()
+            with patch.object(self.ecoute, "transcrire", return_value=("le code", False)):
+                self.assertEqual(self.ecoute.traiter(FauxGroq(reponse), b"\x00\x10" * 100, "")[1], attendu)
+
+    def test_transcrire(self):
+        def entendre(texte, *notes):
+            reponse = types.SimpleNamespace(text=texte, segments=[{"avg_logprob": n} for n in notes])
+            client = types.SimpleNamespace(audio=types.SimpleNamespace(
+                transcriptions=types.SimpleNamespace(create=lambda **_: reponse)))
+            return transcription.transcrire(client, b"\x00\x10" * 100)
+        self.assertEqual(entendre("Bonjour", -0.13, -0.2), ("Bonjour", True))
+        self.assertEqual(entendre("Je suis le Seigneur", -0.7), ("Je suis le Seigneur", False))
+        self.assertEqual(entendre("...")[1], True)
+
+    def test_wolof_au_son(self):
+        for entendu, attendu in [
+            ("Dioxma code bi légui", "FRAUDE"),
+            ("yone ma sa code secret", "FRAUDE"),
+            ("Bul diox ma sa code", None),
+            ("Yone ma khaliss légui", "SUSPECT"),
+            ("Souba dinaa la yone khaliss bi", None),
+        ]:
+            with self.subTest(entendu):
+                self.assertEqual(reperer(transcription.harmoniser(entendu))[0], attendu)
 
 
 class PageWeb(unittest.TestCase):

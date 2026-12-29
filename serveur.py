@@ -1,3 +1,5 @@
+import base64
+import binascii
 import hmac
 import json
 import os
@@ -10,8 +12,10 @@ from typing import Literal
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import FileResponse, PlainTextResponse
 from groq import GroqError
+from pydantic import BaseModel, Field
 
 from signaux import alerte_wolof
+from transcription import HISTORIQUE_MAX, juger, transcrire
 from verdict import INDISPONIBLE, analyser, creer_client
 
 DOSSIER = Path(__file__).parent
@@ -134,6 +138,35 @@ def recevoir(sms: str = Depends(lire_sms), format: Literal["json", "texte"] = "j
         alerte = f"{wolof}\n{alerte}"
     return {"voix": "oui" if danger else "non", "alerte": alerte,
             "verdict": resultat.verdict, "source": resultat.source}
+
+
+class Morceau(BaseModel):
+    audio: str = Field(max_length=4_000_000)  # en base64 ; Vercel refuse au-delà de 4,5 Mo
+    format: Literal["webm", "mp4", "ogg", "wav"]
+    historique: str = Field(default="", max_length=HISTORIQUE_MAX)
+
+
+@app.get("/ecoute")
+def page_ecoute():
+    # Page sans secret : la clé est demandée au téléphone, puis vérifiée par /appel
+    return FileResponse(DOSSIER / "ecoute.html", headers={"Cache-Control": "no-cache"})
+
+
+@app.post("/appel", dependencies=[Depends(verifier_cle), Depends(limiter)])
+def appel(morceau: Morceau):
+    """Un passage d'appel. Le téléphone garde l'historique : rien n'est conservé ici."""
+    try:
+        son = base64.b64decode(morceau.audio, validate=True)
+    except binascii.Error:
+        raise HTTPException(422, "Son illisible.") from None
+    try:
+        texte, fiable = transcrire(client, son, f"morceau.{morceau.format}")
+    except Exception as erreur:
+        print("Morceau non transcrit :", type(erreur).__name__)
+        raise HTTPException(502, "Passage non transcrit.") from None
+    historique, resultat = juger(client, texte, fiable, morceau.historique)
+    return {"entendu": texte, "fiable": fiable, "historique": historique,
+            "verdict": resultat.verdict if resultat else "", "message": resultat.message if resultat else ""}
 
 
 @app.get("/voix", dependencies=[Depends(verifier_cle)])
